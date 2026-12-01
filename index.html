@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Shift Report"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0E6B58"><link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>Repair Shift Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Layout: one question per screen, huge buttons, plain words. Progress strip on top, Back and Next always at the bottom. */
+:root{
+  --bg:#ECEEEB; --surface:#FFFFFF; --ink:#18211E; --muted:#56635D; --line:#C3CAC5;
+  --accent:#0E6B58; --accent-ink:#FFFFFF; --accent-soft:#D6EBE4;
+  --no:#B3361F; --no-soft:#F8E1DC;
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1B2421; --ink:#E7ECE9; --muted:#9AA7A1; --line:#3A4843;
+  --accent:#4CC2A5; --accent-ink:#06201A; --accent-soft:#1F3A33; --no:#F0826C; --no-soft:#40211B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#1B2421; --ink:#E7ECE9; --muted:#9AA7A1; --line:#3A4843;
+  --accent:#4CC2A5; --accent-ink:#06201A; --accent-soft:#1F3A33; --no:#F0826C; --no-soft:#40211B; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:20px;line-height:1.35;
+  padding-block:0 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+#app{max-width:560px;margin:0 auto}
+button{font:inherit;color:inherit}
+h1,h2{font-family:var(--font-head);margin:0}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.top h1{font-size:24px;line-height:1.1}
+.top .of{font-size:15px;color:var(--muted);font-weight:600;margin-top:2px}
+.bars{display:flex;gap:5px;margin-top:8px}.bars i{flex:1;height:6px;border-radius:3px;background:var(--line)}.bars i.on{background:var(--accent)}
+.stack{display:flex;flex-direction:column;gap:18px;padding-top:20px}
+.q{font-family:var(--font-head);font-size:30px;font-weight:700;line-height:1.1}
+.sub{color:var(--muted);font-size:18px}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.flabel{font-weight:700;font-size:21px}.hint{color:var(--muted);font-size:17px}
+.stp{display:grid;grid-template-columns:72px 1fr 72px;gap:10px;margin-top:6px}
+.sb{height:72px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:40px;font-weight:700;line-height:1;cursor:pointer}
+.sb.lt{background:var(--surface);color:var(--accent)}
+.num{width:100%;height:72px;text-align:center;font-size:40px;font-weight:700;font-family:var(--font-head);border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-width:0}
+input[type=text],input[type=date]{width:100%;min-height:64px;padding:10px 14px;font:inherit;font-size:22px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-width:0}
+input.bad{border-color:var(--no);background:var(--no-soft)}
+:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+.utns{display:flex;flex-direction:column;gap:10px}
+.utn label{display:block;font-weight:600;color:var(--muted);font-size:17px;margin-bottom:4px}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:12px;padding-top:6px}
+.nav.one{grid-template-columns:1fr}
+.btn{min-height:68px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:23px;font-weight:700;cursor:pointer;padding:0 16px;width:100%}
+.btn.ghost{background:var(--surface);color:var(--accent)}
+.btn.red{background:var(--surface);color:var(--no);border-color:var(--no)}
+.btn.sm{min-height:56px;font-size:19px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice .btn[aria-pressed=false]{background:var(--surface);color:var(--accent)}
+.err{background:var(--no-soft);color:var(--no);border:2px solid var(--no);border-radius:12px;padding:14px;font-weight:700}
+.reasons{display:flex;flex-direction:column;gap:8px}
+.reasons button{min-height:58px;text-align:left;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:20px;font-weight:600;cursor:pointer}
+.reasons button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tot{font-family:var(--font-head);font-size:26px;font-weight:700}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:20px}.sum b{text-align:right}
+.sum .h{grid-column:1/-1;font-family:var(--font-head);font-weight:700;font-size:22px;color:var(--accent);border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:6px}
+.utnlist{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.utnlist span{background:var(--accent-soft);color:var(--ink);padding:4px 10px;border-radius:8px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:12px;z-index:50;max-width:90vw;font-weight:600}
+</style>
+
+<div id="app"></div>
+
+<script>
+"use strict";
+var KEY="repair-shift-report-draft-v1";
+var STEPS=["Date","Crew","Repairs","Downtime","Check and send"];
+function blank(){return{step:0,date:"",crew:{total:0,ips:0,pop:0},ipsN:0,popN:0,ips:[],pop:[],lost:0,err:"",bad:{},done:false}}
+var S=blank();
+try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(d&&d.date)S=Object.assign(blank(),d,{err:"",bad:{}})}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function todayISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function longDate(iso){var d=new Date(iso+"T00:00:00");return isNaN(d)?"":d.toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function fmtMins(m){return m+" min"}
+function toast(m){var t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},3500)}
+function getK(k){return k==="ipsN"||k==="popN"?S[k]:S.crew[k.split(".")[1]]}
+function setK(k,v){v=Math.max(0,Math.min(99,v|0));if(k==="ipsN"||k==="popN"){S[k]=v;var arr=k==="ipsN"?S.ips:S.pop;while(arr.length<v)arr.push("");arr.length=v}else S.crew[k.split(".")[1]]=v}
+
+/* ---------- screens ---------- */
+function stepper(k,label,hint){return'<div class="card"><div><div class="flabel">'+label+'</div>'+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>'+
+  '<div class="stp"><button class="sb" data-act="dec" data-k="'+k+'" aria-label="One less">&minus;</button><input class="num" id="n-'+k+'" type="text" inputmode="numeric" pattern="[0-9]*" data-num="'+k+'" value="'+getK(k)+'" aria-label="'+esc(label)+'">'+
+  '<button class="sb" data-act="inc" data-k="'+k+'" aria-label="One more">+</button></div></div>'}
+function utnBoxes(which,title){var arr=S[which];if(!arr.length)return"";
+  return'<div class="card"><div class="flabel">'+title+'</div><div class="utns">'+arr.map(function(v,i){return'<div class="utn"><label for="'+which+'-'+i+'">UTN '+(i+1)+'</label><input type="text" id="'+which+'-'+i+'" class="'+(S.bad[which+i]?"bad":"")+'" data-utn="'+which+':'+i+'" value="'+esc(v)+'" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></div>'}).join("")+'</div></div>'}
+function sDate(){return'<div class="q">What date is this report for?</div><div class="card"><label class="flabel" for="date">Date of shift</label><input type="date" id="date" data-f="date" value="'+esc(S.date||todayISO())+'"><div class="sub" id="datelong">'+esc(longDate(S.date||todayISO()))+'</div></div><button class="btn red sm" data-act="new">Clear everything and start fresh</button>'}
+function sCrew(){return'<div class="q">How many people worked?</div><div class="sub">Use the + and &minus; buttons.</div>'+
+  stepper("crew.total","Total crew in the patching yard")+
+  stepper("crew.ips","Crew working on IPS","Cleaning, ferrules, injection tubes and caps repair")+
+  stepper("crew.pop","Crew working on pop outs")}
+function sRepairs(){return'<div class="q">What was repaired?</div>'+
+  stepper("ipsN","How many IPS UTNs were worked on?")+'<div id="ips-list">'+utnBoxes("ips","Type each IPS UTN")+'</div>'+
+  stepper("popN","How many pop out UTNs were worked on?")+'<div id="pop-list">'+utnBoxes("pop","Type each pop out UTN")+'</div>'}
+function sDown(){
+  return'<div class="q">How much time was lost this shift?</div><div class="sub">Total minutes the crew could not work. Type the number, or use + and &minus;. Leave it at 0 if none.</div>'+
+  '<div class="card"><label class="flabel" for="lost">Time lost (minutes)</label><div class="stp"><button class="sb" data-act="mdec" aria-label="15 minutes less">&minus;</button><input class="num" id="lost" type="text" inputmode="numeric" pattern="[0-9]*" data-lost="1" value="'+S.lost+'" aria-label="Minutes lost"><button class="sb" data-act="minc" aria-label="15 minutes more">+</button></div><div class="hint" style="text-align:center">The + and &minus; buttons change it by 15 minutes</div></div>';
+}
+function summaryHTML(){
+  var h='<div class="sum"><div class="h">Date</div><div style="grid-column:1/-1">'+esc(longDate(S.date))+'</div>'+
+   '<div class="h">1. Crew</div><span>Total crew in patching yard</span><b>'+S.crew.total+'</b><span>Crew on IPS</span><b>'+S.crew.ips+'</b><span>Crew on pop outs</span><b>'+S.crew.pop+'</b>'+
+   '<div class="h">2. Repairs</div><span>IPS UTNs worked on</span><b>'+S.ips.length+'</b>'+(S.ips.length?'<div class="utnlist">'+S.ips.map(function(u){return'<span>'+esc(u)+'</span>'}).join("")+'</div>':'')+
+   '<span>Pop out UTNs worked on</span><b>'+S.pop.length+'</b>'+(S.pop.length?'<div class="utnlist">'+S.pop.map(function(u){return'<span>'+esc(u)+'</span>'}).join("")+'</div>':'')+
+   '<div class="h">3. Downtime</div>';
+  h+='<span>Time lost this shift</span><b>'+fmtMins(S.lost)+'</b>';
+  return h+'</div>';
+}
+function sReview(){return'<div class="q">Check your report</div><div class="sub">If something is wrong, press Back and fix it.</div><div class="card">'+summaryHTML()+'</div>'+
+  '<button class="btn" data-act="pdf">Save or send PDF</button><button class="btn ghost" data-act="copy">Copy as text (for WhatsApp or Teams)</button><button class="btn red sm" data-act="new">Start a new report</button>'}
+
+function render(){
+  var y=window.scrollY,bodies=[sDate,sCrew,sRepairs,sDown,sReview],last=S.step===STEPS.length-1;
+  var nav=last?'<div class="nav one"><button class="btn ghost" data-act="back">Back</button></div>':
+    '<div class="nav">'+(S.step>0?'<button class="btn ghost" data-act="back">Back</button>':'<span></span>')+'<button class="btn" data-act="next">'+(S.step===STEPS.length-2?'Next: check report':'Next')+'</button></div>';
+  document.getElementById("app").innerHTML='<div class="top"><h1>Repair Shift Report</h1><div class="of">Step '+(S.step+1)+' of '+STEPS.length+': '+STEPS[S.step]+'</div><div class="bars">'+STEPS.map(function(_,i){return'<i class="'+(i<=S.step?"on":"")+'"></i>'}).join("")+'</div></div>'+
+    '<div class="stack">'+(S.err?'<div class="err" id="err" role="alert">'+esc(S.err)+'</div>':'')+bodies[S.step]()+nav+'</div>';
+  if(S.err){var e=document.getElementById("err");if(e)e.scrollIntoView({block:"center"})}else window.scrollTo(0,y);
+}
+
+/* ---------- validation ---------- */
+function validate(){
+  S.bad={};
+  if(S.step===0){if(!S.date)return"Please pick the date of the shift."}
+  if(S.step===1){
+    if(S.crew.total<1)return"Please enter how many people worked in the patching yard.";
+    if(S.crew.ips+S.crew.pop>S.crew.total)return"IPS crew plus pop out crew is more than the total crew. Please check the numbers.";
+  }
+  if(S.step===2){
+    var msg="";
+    ["ips","pop"].forEach(function(w){var seen={};S[w].forEach(function(u,i){var n=u.trim().toUpperCase();
+      if(!n){S.bad[w+i]=1;msg=msg||"Please fill in every UTN box."}
+      else if(seen[n]!==undefined){S.bad[w+i]=1;S.bad[w+seen[n]]=1;msg=msg||"UTN "+n+" is typed twice in the "+(w==="ips"?"IPS":"pop out")+" list."}
+      else seen[n]=i})});
+    if(msg)return msg;
+    S.ips=S.ips.map(function(u){return u.trim().toUpperCase()});S.pop=S.pop.map(function(u){return u.trim().toUpperCase()});
+  }
+  return"";
+}
+
+/* ---------- events ---------- */
+var app=document.getElementById("app");
+function refreshLists(){var a=document.getElementById("ips-list"),b=document.getElementById("pop-list");if(a)a.innerHTML=utnBoxes("ips","Type each IPS UTN");if(b)b.innerHTML=utnBoxes("pop","Type each pop out UTN")}
+app.addEventListener("click",async function(e){
+  var el=e.target.closest("[data-act]");if(!el)return;var a=el.dataset.act;
+  if(a==="next"){S.err=validate();if(!S.err)S.step++;persist();render();if(!S.err)window.scrollTo(0,0);return}
+  if(a==="back"){S.err="";S.step=Math.max(0,S.step-1);persist();render();window.scrollTo(0,0);return}
+  if(a==="inc"||a==="dec"){S.err="";setK(el.dataset.k,getK(el.dataset.k)+(a==="inc"?1:-1));persist();render();return}
+  if(a==="minc"||a==="mdec"){S.lost=Math.max(0,Math.min(1440,S.lost+(a==="minc"?15:-15)));persist();render();return}
+  if(a==="copy"){copyText(reportText());return}
+  if(a==="pdf"){await exportPDF();return}
+  if(a==="new"){if(el.dataset.sure){S=blank();persist();render();window.scrollTo(0,0)}else{el.dataset.sure="1";el.textContent="Tap again to delete this report and start over"}return}
+});
+app.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset.f==="date"){S.date=t.value;var l=document.getElementById("datelong");if(l)l.textContent=longDate(S.date);persist();return}
+  if(t.dataset.lost){var m=parseInt(t.value.replace(/\D/g,""),10);S.lost=isNaN(m)?0:Math.min(1440,m);persist();return}
+  if(t.dataset.num){var v=parseInt(t.value.replace(/\D/g,""),10);if(isNaN(v))v=0;var k=t.dataset.num;setK(k,v);persist();if(k==="ipsN"||k==="popN")refreshLists();return}
+  if(t.dataset.utn){var p=t.dataset.utn.split(":");S[p[0]][+p[1]]=t.value;t.classList.remove("bad");persist();return}
+});
+app.addEventListener("focusin",function(e){if(e.target.dataset&&(e.target.dataset.num||e.target.dataset.lost))e.target.select()});
+app.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.num||e.target.dataset.lost)){render()}});
+
+/* ---------- output ---------- */
+function reportText(){
+  var L=["REPAIR SHIFT REPORT",longDate(S.date),"","1. CREW","Total crew in patching yard: "+S.crew.total,"Crew on IPS (cleaning, ferrules, injection tubes, caps repair): "+S.crew.ips,"Crew on pop outs: "+S.crew.pop,"",
+   "2. REPAIRS","IPS UTNs worked on: "+S.ips.length].concat(S.ips.map(function(u){return"- "+u}),["Pop out UTNs worked on: "+S.pop.length],S.pop.map(function(u){return"- "+u}),["","3. DOWNTIME"]);
+  L.push("Time lost this shift: "+fmtMins(S.lost));
+  return L.join("\n");
+}
+function copyText(txt){
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?"Copied. Now paste it into your message.":"Could not copy. Use Save or send PDF instead.")}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast("Copied. Now paste it into your message.")},fallback);else fallback();
+}
+function clean(s){return String(s==null?"":s).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7E -ÿ]/g,"?")}
+function buildPDF(){
+  var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true}),y=0;
+  function ensure(h){if(y+h>282){doc.addPage();y=16}}
+  function head(t){ensure(14);doc.setFillColor(225,228,225);doc.setDrawColor(0);doc.rect(15,y,180,8,"FD");doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(0);doc.text(t,18,y+5.6);y+=8}
+  function row(l,v,bold){ensure(8);doc.setDrawColor(150);doc.rect(15,y,140,8);doc.rect(155,y,40,8);doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(10.5);doc.setTextColor(0);
+    var lines=doc.splitTextToSize(clean(l),134);doc.text(lines[0],18,y+5.4);doc.text(clean(v),192,y+5.4,{align:"right"});y+=8}
+  doc.setDrawColor(0);doc.setLineWidth(.4);doc.rect(15,12,180,18);
+  doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(0);doc.text("REPAIR SHIFT REPORT",18,21);
+  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.text(clean(longDate(S.date)),18,27);
+  y=36;doc.setLineWidth(.3);
+  head("1. CREW");row("Total crew in patching yard",String(S.crew.total));row("Crew working on IPS (cleaning, ferrules, injection tubes, caps repair)",String(S.crew.ips));row("Crew working on pop outs",String(S.crew.pop));y+=6;
+  head("2. REPAIRS");
+  [["IPS UTNs worked on",S.ips],["Pop out UTNs worked on",S.pop]].forEach(function(g){
+    row(g[0],String(g[1].length),true);
+    if(g[1].length){var cols=4,w=45,rows=Math.ceil(g[1].length/cols);
+      for(var r=0;r<rows;r++){ensure(7);for(var c=0;c<cols;c++){var i=r*cols+c;doc.setDrawColor(150);doc.rect(15+c*w,y,w,7);if(i<g[1].length){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(clean(g[1][i]),17+c*w,y+4.9)}}y+=7}}
+  });y+=6;
+  head("3. DOWNTIME");
+  row("Time lost this shift",S.lost?fmtMins(S.lost):"None",true);
+  doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(90);doc.text("Generated "+new Date().toLocaleString("en-AU"),15,291);
+  return doc.output("blob");
+}
+async function saveFile(blob,name){
+  try{var c=window.claude;if(c&&c.use){var d=await c.use("downloads");if(d){await d.save({filename:name,data:blob});return"saved"}}}catch(e){if(e&&e.code==="declined")return"declined"}
+  try{var f=new File([blob],name,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return"shared"}}catch(e){if(e&&e.name==="AbortError")return"declined"}
+  var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return"downloaded";
+}
+async function exportPDF(){
+  if(!window.jspdf){toast("The PDF tool did not load. Check your internet, or use Copy as text.");return}
+  try{var r=await saveFile(buildPDF(),"Repair_Shift_Report_"+S.date+".pdf");if(r==="saved"||r==="shared")toast("Done.");else if(r==="downloaded")toast("PDF saved to your downloads.")}
+  catch(e){toast("Could not make the PDF. Use Copy as text instead.")}
+}
+if(!S.date)S.date=todayISO();
+render();
+</script>
+
+</body></html>
