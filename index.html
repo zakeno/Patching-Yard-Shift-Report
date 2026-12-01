@@ -43,6 +43,7 @@ h1,h2{font-family:var(--font-head);margin:0}
 .sb{height:72px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:40px;font-weight:700;line-height:1;cursor:pointer}
 .sb.lt{background:var(--surface);color:var(--accent)}
 .num{width:100%;height:72px;text-align:center;font-size:40px;font-weight:700;font-family:var(--font-head);border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-width:0}
+textarea{width:100%;min-height:200px;padding:12px 14px;font:inherit;font-size:22px;line-height:1.35;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
 input[type=text],input[type=date]{width:100%;min-height:64px;padding:10px 14px;font:inherit;font-size:22px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-width:0}
 input.bad{border-color:var(--no);background:var(--no-soft)}
 :focus-visible{outline:4px solid var(--accent);outline-offset:2px}
@@ -72,8 +73,8 @@ input.bad{border-color:var(--no);background:var(--no-soft)}
 <script>
 "use strict";
 var KEY="repair-shift-report-draft-v1";
-var STEPS=["Date","Crew","Repairs","Downtime","Check and send"];
-function blank(){return{step:0,date:"",crew:{total:0,ips:0,pop:0},ipsN:0,popN:0,ips:[],pop:[],lost:0,err:"",bad:{},done:false}}
+var STEPS=["Date","Crew","Repairs","Downtime","Remarks","Check and send"];
+function blank(){return{step:0,date:"",crew:{total:0,ips:0,pop:0},ipsN:0,popN:0,ips:[],pop:[],lost:0,remarks:"",err:"",bad:{},done:false}}
 var S=blank();
 try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(d&&d.date)S=Object.assign(blank(),d,{err:"",bad:{}})}}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -103,20 +104,21 @@ function sDown(){
   return'<div class="q">How much time was lost this shift?</div><div class="sub">Total minutes the crew could not work. Type the number, or use + and &minus;. Leave it at 0 if none.</div>'+
   '<div class="card"><label class="flabel" for="lost">Time lost (minutes)</label><div class="stp"><button class="sb" data-act="mdec" aria-label="15 minutes less">&minus;</button><input class="num" id="lost" type="text" inputmode="numeric" pattern="[0-9]*" data-lost="1" value="'+S.lost+'" aria-label="Minutes lost"><button class="sb" data-act="minc" aria-label="15 minutes more">+</button></div><div class="hint" style="text-align:center">The + and &minus; buttons change it by 15 minutes</div></div>';
 }
+function sRemarks(){return'<div class="q">Any remarks or comments?</div><div class="sub">Anything else about the shift. You can leave this empty.</div><div class="card"><label class="flabel" for="remarks">Remarks</label><textarea id="remarks" data-rem="1" autocapitalize="sentences">'+esc(S.remarks)+'</textarea></div>'}
 function summaryHTML(){
   var h='<div class="sum"><div class="h">Date</div><div style="grid-column:1/-1">'+esc(longDate(S.date))+'</div>'+
    '<div class="h">1. Crew</div><span>Total crew in patching yard</span><b>'+S.crew.total+'</b><span>Crew on IPS</span><b>'+S.crew.ips+'</b><span>Crew on pop outs</span><b>'+S.crew.pop+'</b>'+
    '<div class="h">2. Repairs</div><span>IPS UTNs worked on</span><b>'+S.ips.length+'</b>'+(S.ips.length?'<div class="utnlist">'+S.ips.map(function(u){return'<span>'+esc(u)+'</span>'}).join("")+'</div>':'')+
    '<span>Pop out UTNs worked on</span><b>'+S.pop.length+'</b>'+(S.pop.length?'<div class="utnlist">'+S.pop.map(function(u){return'<span>'+esc(u)+'</span>'}).join("")+'</div>':'')+
    '<div class="h">3. Downtime</div>';
-  h+='<span>Time lost this shift</span><b>'+fmtMins(S.lost)+'</b>';
+  h+='<span>Time lost this shift</span><b>'+fmtMins(S.lost)+'</b><div class="h">4. Remarks</div><div style="grid-column:1/-1;white-space:pre-wrap">'+(S.remarks.trim()?esc(S.remarks.trim()):'None')+'</div>';
   return h+'</div>';
 }
 function sReview(){return'<div class="q">Check your report</div><div class="sub">If something is wrong, press Back and fix it.</div><div class="card">'+summaryHTML()+'</div>'+
   '<button class="btn" data-act="pdf">Save or send PDF</button><button class="btn ghost" data-act="copy">Copy as text (for WhatsApp or Teams)</button><button class="btn red sm" data-act="new">Start a new report</button>'}
 
 function render(){
-  var y=window.scrollY,bodies=[sDate,sCrew,sRepairs,sDown,sReview],last=S.step===STEPS.length-1;
+  var y=window.scrollY,bodies=[sDate,sCrew,sRepairs,sDown,sRemarks,sReview],last=S.step===STEPS.length-1;
   var nav=last?'<div class="nav one"><button class="btn ghost" data-act="back">Back</button></div>':
     '<div class="nav">'+(S.step>0?'<button class="btn ghost" data-act="back">Back</button>':'<span></span>')+'<button class="btn" data-act="next">'+(S.step===STEPS.length-2?'Next: check report':'Next')+'</button></div>';
   document.getElementById("app").innerHTML='<div class="top"><h1>Repair Shift Report</h1><div class="of">Step '+(S.step+1)+' of '+STEPS.length+': '+STEPS[S.step]+'</div><div class="bars">'+STEPS.map(function(_,i){return'<i class="'+(i<=S.step?"on":"")+'"></i>'}).join("")+'</div></div>'+
@@ -160,18 +162,19 @@ app.addEventListener("click",async function(e){
 app.addEventListener("input",function(e){
   var t=e.target;
   if(t.dataset.f==="date"){S.date=t.value;var l=document.getElementById("datelong");if(l)l.textContent=longDate(S.date);persist();return}
+  if(t.dataset.rem){S.remarks=t.value;persist();return}
   if(t.dataset.lost){var m=parseInt(t.value.replace(/\D/g,""),10);S.lost=isNaN(m)?0:Math.min(1440,m);persist();return}
   if(t.dataset.num){var v=parseInt(t.value.replace(/\D/g,""),10);if(isNaN(v))v=0;var k=t.dataset.num;setK(k,v);persist();if(k==="ipsN"||k==="popN")refreshLists();return}
   if(t.dataset.utn){var p=t.dataset.utn.split(":");S[p[0]][+p[1]]=t.value;t.classList.remove("bad");persist();return}
 });
 app.addEventListener("focusin",function(e){if(e.target.dataset&&(e.target.dataset.num||e.target.dataset.lost))e.target.select()});
-app.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.num||e.target.dataset.lost)){render()}});
+app.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.lost)t.value=S.lost;else if(t.dataset&&t.dataset.num)t.value=getK(t.dataset.num)});
 
 /* ---------- output ---------- */
 function reportText(){
   var L=["REPAIR SHIFT REPORT",longDate(S.date),"","1. CREW","Total crew in patching yard: "+S.crew.total,"Crew on IPS (cleaning, ferrules, injection tubes, caps repair): "+S.crew.ips,"Crew on pop outs: "+S.crew.pop,"",
    "2. REPAIRS","IPS UTNs worked on: "+S.ips.length].concat(S.ips.map(function(u){return"- "+u}),["Pop out UTNs worked on: "+S.pop.length],S.pop.map(function(u){return"- "+u}),["","3. DOWNTIME"]);
-  L.push("Time lost this shift: "+fmtMins(S.lost));
+  L.push("Time lost this shift: "+fmtMins(S.lost),"","4. REMARKS",S.remarks.trim()||"None");
   return L.join("\n");
 }
 function copyText(txt){
@@ -197,7 +200,10 @@ function buildPDF(){
       for(var r=0;r<rows;r++){ensure(7);for(var c=0;c<cols;c++){var i=r*cols+c;doc.setDrawColor(150);doc.rect(15+c*w,y,w,7);if(i<g[1].length){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(clean(g[1][i]),17+c*w,y+4.9)}}y+=7}}
   });y+=6;
   head("3. DOWNTIME");
-  row("Time lost this shift",S.lost?fmtMins(S.lost):"None",true);
+  row("Time lost this shift",fmtMins(S.lost),true);y+=6;
+  head("4. REMARKS");
+  var rl=doc.splitTextToSize(clean(S.remarks.trim()||"None"),172);doc.setFont("helvetica","normal");doc.setFontSize(10.5);doc.setTextColor(0);doc.setDrawColor(150);
+  for(var i=0;i<rl.length;i+=40){var ch=rl.slice(i,i+40),h=ch.length*5+6;ensure(h);doc.rect(15,y,180,h);doc.text(ch,18,y+6);y+=h}
   doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(90);doc.text("Generated "+new Date().toLocaleString("en-AU"),15,291);
   return doc.output("blob");
 }
